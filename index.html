@@ -52,7 +52,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
 <section id="s3">
   <canvas id="ticket" width="1080" height="1920" role="img" aria-label="تذكرة الحضور"></canvas>
-  <p>إلزامي: التقيد بالزي الرسمي</p>
+  <p>إلزامي: سروال السباحة</p>
   <button id="save">حمّل الصورة</button>
   <button class="ghost" data-back>تغيير الرد</button>
 </section>
@@ -67,8 +67,10 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
   <h2>رابط دعوة جديد</h2>
   <label for="who">اسم الضيف</label>
   <input id="who" maxlength="40" autocomplete="off" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #ffffff55;background:#ffffff10;color:#fff;text-align:center">
-  <label for="date">يوم الحفل</label>
+  <label for="date">يوم الحضور</label>
   <input id="date" type="date" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #ffffff55;background:#fff;color:#111;text-align:center">
+  <label for="time">الوقت</label>
+  <input id="time" type="time" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #ffffff55;background:#fff;color:#111;text-align:center">
   <button id="make">سوّ الرابط</button>
   <input id="link" readonly dir="ltr" aria-label="رابط الدعوة" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:0">
   <button class="ghost" id="copy">انسخ الرابط</button>
@@ -84,21 +86,23 @@ const q = new URLSearchParams(location.search);
 // الاسم مشفّر في آخر الرابط: #n-....
 const decode = h => { try { return decodeURIComponent(h.replace(/../g,'%$&')); } catch(e) { return ''; } };
 const encode = s => [...new TextEncoder().encode(s)].map(b=>b.toString(16).padStart(2,'0')).join('');
-const tag = location.hash.match(/^#n-([0-9a-f]+)(?:-d-(\d{8}))?$/);
+const tag = location.hash.match(/^#n-([0-9a-f]+)(?:-d-(\d{8}))?(?:-t-([01]\d[0-5]\d|2[0-3][0-5]\d))?$/);
+const hm = (tag && tag[3]) || '1000';
+const TIME = ((+hm.slice(0,2)%12)||12)+':'+hm.slice(2)+(+hm.slice(0,2)<12?' ص':' م');
 const NAME  = ((tag && decode(tag[1])) || q.get('n') || 'زياد المزروعي').slice(0,40);
 const MAKER = location.hash === '#maker';
 // رابط الدعوة الأساسي (يتغير تلقائيًا لو رفعت الصفحة على استضافتك)
 const BASE = location.protocol==='https:' && !/claude/.test(location.hostname)
   ? location.origin+location.pathname : 'https://claude.ai/artifact/Fu7nT5YXPFFSUgAmmZewgt';
 const ORG   = 'الهمة والعزيمة';
-const EVENT = 'الحفل الختامي';
+const EVENT = 'حضور النادي';
 const iso = ((tag && tag[2]) || '20261206').replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3');
 const dateObj = new Date(iso+'T12:00:00');
 const day = isNaN(dateObj) ? new Date('2026-12-06T12:00:00') : dateObj;
 const fmt = o => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',o).format(day);
 const DAY   = fmt({weekday:'long'});
-const WHEN  = `${DAY} ${fmt({day:'numeric',month:'long'})} · 10:00 ص`;
-const WHERE = 'قاعة الملك عبدالعزيز المساندة';
+const WHEN  = `${DAY} ${fmt({day:'numeric',month:'long'})} · ${TIME}`;
+const WHERE = 'نادي سرعة اللياقة';
 
 const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -144,12 +148,14 @@ function spin(now){
 }
 $('day').textContent=DAY;
 $('date').value=iso;
+$('time').value=hm.slice(0,2)+':'+hm.slice(2);
 addEventListener('hashchange',()=>location.reload());
 $('make').onclick=()=>{
   const v=$('who').value.trim();
   const d=$('date').value.replace(/-/g,'');
-  $('link').value=v&&d?BASE+'#n-'+encode(v)+'-d-'+d:'';
-  $('msg').textContent=!v?'اكتب الاسم أول':!d?'اختر يوم الحفل':'';
+  const t=$('time').value.replace(':','').slice(0,4);
+  $('link').value=v&&d&&t?BASE+'#n-'+encode(v)+'-d-'+d+'-t-'+t:'';
+  $('msg').textContent=!v?'اكتب الاسم أول':!d?'اختر يوم الحضور':!t?'اختر الوقت':'';
 };
 $('copy').onclick=async()=>{
   if(!$('link').value) return;
@@ -211,6 +217,7 @@ function drawTicket(){
   text(WHEN,1440,48);
   text(WHERE,1520,44,'#c9cfe4',400);
   c.drawImage(pad,290,1570,500,500*pad.height/pad.width);
+  text('إلزامي: سروال السباحة',1830,40,'#e8b765');
 }
 $('yes').onclick=()=>{drawTicket();show(3);};
 $('no').onclick=()=>{const w=$('wire').getContext('2d');w.clearRect(0,0,560,560);drawGem(w,280,260,220,.4,true);show(4);};
