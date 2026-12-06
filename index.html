@@ -86,7 +86,11 @@ const q = new URLSearchParams(location.search);
 // الاسم مشفّر في آخر الرابط: #n-....
 const decode = h => { try { return decodeURIComponent(h.replace(/../g,'%$&')); } catch(e) { return ''; } };
 const encode = s => [...new TextEncoder().encode(s)].map(b=>b.toString(16).padStart(2,'0')).join('');
-const tag = location.hash.match(/^#n-([0-9a-f]+)(?:-d-(\d{8}))?(?:-t-([01]\d[0-5]\d|2[0-3][0-5]\d))?$/);
+const readC = () => { const m=location.hash.match(/^#c-([\w-]+)$/); if(!m) return {};
+  try{ const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+    return Object.fromEntries(Object.entries(o||{}).filter(([,v])=>typeof v==='string').map(([k,v])=>[k,v.slice(0,90)])); }catch(e){ return {}; } };
+const C = readC();
+const tag = location.hash.match(/^#n-([0-9a-f]+)(?:-d-(\d{8}))?(?:-t-([01]\d[0-5]\d|2[0-3][0-5]\d))?$/) || [0, C.n?encode(C.n):'', C.d, C.t];
 const hm = (tag && tag[3]) || '1000';
 const TIME = ((+hm.slice(0,2)%12)||12)+':'+hm.slice(2)+(+hm.slice(0,2)<12?' ص':' م');
 const NAME  = ((tag && decode(tag[1])) || q.get('n') || 'زياد المزروعي').slice(0,40);
@@ -94,15 +98,38 @@ const MAKER = location.hash === '#maker';
 // رابط الدعوة الأساسي (يتغير تلقائيًا لو رفعت الصفحة على استضافتك)
 const BASE = location.protocol==='https:' && !/claude/.test(location.hostname)
   ? location.origin+location.pathname : 'https://claude.ai/artifact/Fu7nT5YXPFFSUgAmmZewgt';
-const ORG   = 'الهمة والعزيمة';
-const EVENT = 'حضور النادي';
+// [المفتاح، اسم الخانة، مكانه في الصفحة، النص الأصلي]
+const F = [
+  ['head','أعلى الصفحة','header','دعوة خاصة · الهمة والعزيمة'],
+  ['gt','عنوان الماسة','#s1 h2','هذي ماستك.'],
+  ['gs','سطر الماسة','#s1 p','انصنعت من اسمك، وما لها شبيه.'],
+  ['nx','زر التالي','#next','التالي'],
+  ['rt','عنوان الرد','#s2 h2','النادي ما اكتمل غير معاك.'],
+  ['rs','سطر الرد ({اليوم} يتغير لحاله)','#s2 p','ننتظرك {اليوم}. توقيعك ينكتب باسمك، وبعدها أكّد حضورك'],
+  ['y','زر التأكيد','#yes','أؤكد حضوري'],
+  ['no','زر الاعتذار','#no','أعتذر عن الحضور'],
+  ['org','التذكرة: اسم الجهة',null,'الهمة والعزيمة'],
+  ['tl','التذكرة: السطر الصغير',null,'تذكرة حضور'],
+  ['ev','التذكرة: العنوان',null,'حضور النادي'],
+  ['ok','التذكرة: حالة الحضور',null,'حضور مؤكد'],
+  ['where','المكان',null,'نادي سرعة اللياقة'],
+  ['must','سطر الإلزامي','#s3 p','إلزامي: سروال السباحة'],
+  ['sv','زر حفظ الصورة','#save','حمّل الصورة'],
+  ['ch','زر تغيير الرد','#s3 [data-back]','تغيير الرد'],
+  ['dt','عنوان الاعتذار','#s4 h2','ماستك محفوظة باسمك.'],
+  ['ds','سطر الاعتذار','#s4 p','نشوفك في الجاية.'],
+  ['bk','زر الرجوع','#s4 [data-back]','غيّرت رأيي'],
+];
+const T = Object.fromEntries(F.map(([k,,,def])=>[k,C[k]||def]));
+const ORG   = T.org;
+const EVENT = T.ev;
 const iso = ((tag && tag[2]) || '20261206').replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3');
 const dateObj = new Date(iso+'T12:00:00');
 const day = isNaN(dateObj) ? new Date('2026-12-06T12:00:00') : dateObj;
 const fmt = o => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',o).format(day);
 const DAY   = fmt({weekday:'long'});
 const WHEN  = `${DAY} ${fmt({day:'numeric',month:'long'})} · ${TIME}`;
-const WHERE = 'نادي سرعة اللياقة';
+const WHERE = T.where;
 
 const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -163,7 +190,7 @@ $('copy').onclick=async()=>{
   catch(e){$('link').select();$('msg').textContent='حدد الرابط وانسخه';}
 };
 let n=0;
-if(MAKER) show(5); else (function type(){
+if(MAKER) show(5); else if(!q.get('p')) (function type(){
   const chars=[...NAME];
   $('typed').textContent=chars.slice(0,++n).join('');
   if(n<chars.length) setTimeout(type,calm?0:120);
@@ -209,20 +236,70 @@ function drawTicket(){
   c.direction='rtl';c.textAlign='center';
   const text=(s,y,size,color='#fff',w=700)=>{c.fillStyle=color;c.font=`${w} ${size}px "Segoe UI",Tahoma,sans-serif`;c.fillText(s,540,y,900);};
   text(ORG,170,54,'#e8b765');
-  text('تذكرة حضور',290,40,'#c9cfe4',400);
+  text(T.tl,290,40,'#c9cfe4',400);
   text(EVENT,390,80);
   drawGem(c,540,750,300,.4,false);
   text(NAME,1200,88);
-  text('حضور مؤكد',1290,44,'#e8b765');
+  text(T.ok,1290,44,'#e8b765');
   text(WHEN,1440,48);
   text(WHERE,1520,44,'#c9cfe4',400);
   c.drawImage(pad,290,1570,500,500*pad.height/pad.width);
-  text('إلزامي: سروال السباحة',1830,40,'#e8b765');
+  text(T.must,1830,40,'#e8b765');
 }
 $('yes').onclick=()=>{drawTicket();show(3);};
 $('no').onclick=()=>{const w=$('wire').getContext('2d');w.clearRect(0,0,560,560);drawGem(w,280,260,220,.4,true);show(4);};
 $('save').onclick=()=>{$('img').src=$('ticket').toDataURL('image/png');$('view').style.display='flex';};
 $('close').onclick=()=>$('view').style.display='none';
+// تطبيق النصوص على الصفحة
+F.forEach(([k,,sel])=>{ if(sel) document.querySelectorAll(sel).forEach(e=>e.textContent=T[k].replace('{اليوم}',DAY)); });
+
+// معاينة شاشة معينة
+const step = q.get('p');
+if(step==='1'){show(1);requestAnimationFrame(spin);}
+if(step==='2') ask();
+if(step==='4') $('no').click();
+if(step==='3'){ask();const w=setInterval(()=>{if(!$('yes').disabled){clearInterval(w);$('yes').click();}},200);}
+
+// صفحة الأدمن
+if(MAKER){
+  const css='width:100%;font:inherit;padding:10px;border-radius:12px;border:1px solid #ffffff55;background:#ffffff10;color:#fff;text-align:center';
+  const el=(tag,props,parent,before)=>{const e=Object.assign(document.createElement(tag),props);parent.insertBefore(e,before||null);return e;};
+  const box=$('s5'), at=$('make'); let draft={};
+  try{draft=JSON.parse(localStorage.getItem('invDraft'))||{};}catch(e){}
+  box.querySelector('h2').textContent='لوحة الأدمن';
+  $('who').value=draft.n||NAME;
+  if(draft.d) $('date').value=draft.d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3');
+  if(draft.t) $('time').value=draft.t.slice(0,2)+':'+draft.t.slice(2);
+  const inputs=F.map(([k,label,,def])=>{
+    el('label',{htmlFor:'f-'+k,textContent:label},box,at);
+    const i=el('input',{id:'f-'+k,value:draft[k]||def,maxLength:90},box,at); i.style.cssText=css; return [k,i,def];
+  });
+  const build=()=>{
+    const c={n:$('who').value.trim(),d:$('date').value.replace(/-/g,''),t:$('time').value.replace(':','').slice(0,4)};
+    inputs.forEach(([k,i,def])=>{const v=i.value.trim(); if(v&&v!==def) c[k]=v;});
+    try{localStorage.setItem('invDraft',JSON.stringify(c));}catch(e){}
+    return '#c-'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(c)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  };
+  el('h2',{textContent:'كيف تطلع للمستخدم'},box);
+  const bar=el('div',{},box); bar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;justify-content:center';
+  const frame=el('iframe',{title:'معاينة الدعوة'},box);
+  frame.style.cssText='width:100%;height:680px;flex:none;border:1px solid #ffffff55;border-radius:24px';
+  let cur='';
+  const preview=()=>{frame.src=location.pathname+(cur?'?p='+cur:'?r='+Date.now())+build();};
+  [['','من البداية'],['1','الماسة'],['2','التوقيع'],['3','التذكرة'],['4','الاعتذار']].forEach(([p,name])=>{
+    const b=el('button',{type:'button',textContent:name},bar); b.style.padding='6px 14px';
+    b.onclick=()=>{cur=p;preview();};
+  });
+  let timer; box.addEventListener('input',e=>{if(e.target.id==='link')return;$('link').value='';clearTimeout(timer);timer=setTimeout(preview,700);});
+  $('make').onclick=()=>{
+    const ok=$('who').value.trim()&&$('date').value&&$('time').value;
+    $('link').value=ok?BASE+build():'';
+    $('msg').textContent=ok?'':'عبّ الاسم واليوم والوقت';
+  };
+  const reset=el('button',{type:'button',className:'ghost',textContent:'رجّع النصوص الأصلية'},box,at);
+  reset.onclick=()=>{inputs.forEach(([,i,def])=>i.value=def);preview();};
+  preview();
+}
 </script>
 </body>
 </html>
