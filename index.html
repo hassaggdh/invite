@@ -28,6 +28,13 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #ticket{width:min(100%,300px);border-radius:20px;box-shadow:0 18px 50px #0008}
 #view{display:none;position:fixed;inset:0;background:#000d;z-index:9;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #view img{max-height:80%;max-width:100%}
+#pv{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+@media (min-width:900px){
+  #app.mk{max-width:1040px}
+  #app.mk #s5{display:grid;grid-template-columns:minmax(320px,420px) minmax(320px,1fr);column-gap:40px;row-gap:14px;align-items:start;justify-items:stretch;direction:ltr}
+  #app.mk #s5>*{direction:rtl;grid-column:2}
+  #app.mk #s5>#pv{grid-column:1;position:sticky;top:0}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -280,9 +287,10 @@ if(MAKER){
     try{localStorage.setItem('invDraft',JSON.stringify(c));}catch(e){}
     return '#c-'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(c)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   };
-  el('h2',{textContent:'كيف تطلع للمستخدم'},box);
-  const bar=el('div',{},box); bar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;justify-content:center';
-  const frame=el('iframe',{title:'معاينة الدعوة'},box);
+  const pv=el('div',{id:'pv'},box);
+  el('h2',{textContent:'كيف تطلع للمستخدم'},pv);
+  const bar=el('div',{},pv); bar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;justify-content:center';
+  const frame=el('iframe',{title:'معاينة الدعوة'},pv);
   frame.style.cssText='width:100%;height:680px;flex:none;border:1px solid #ffffff55;border-radius:24px';
   let cur='';
   const preview=()=>{frame.src=location.pathname+(cur?'?p='+cur:'?r='+Date.now())+build();};
@@ -298,6 +306,7 @@ if(MAKER){
   };
   const reset=el('button',{type:'button',className:'ghost',textContent:'رجّع النصوص الأصلية'},box,at);
   reset.onclick=()=>{inputs.forEach(([,i,def])=>i.value=def);preview();};
+  $('app').classList.add('mk'); pv.style.gridRow='1 / span '+(box.children.length-1);
   preview();
 }
 </script>
