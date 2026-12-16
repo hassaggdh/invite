@@ -29,9 +29,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #view{display:none;position:fixed;inset:0;background:#000d;z-index:9;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #view img{max-height:80%;max-width:100%}
 #pv{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
-@media (min-width:900px){
-  #app.mk{max-width:1040px}
-  #app.mk #s5{display:grid;grid-template-columns:minmax(320px,420px) minmax(320px,1fr);column-gap:40px;row-gap:14px;align-items:start;justify-items:stretch;direction:ltr}
+@media (min-width:680px){
+  #app.mk{max-width:1040px;width:100%}
+  #app.mk #s5{display:grid;grid-template-columns:minmax(280px,400px) minmax(280px,1fr);column-gap:28px;row-gap:14px;align-items:start;justify-items:stretch;direction:ltr}
   #app.mk #s5>*{direction:rtl;grid-column:2}
   #app.mk #s5>#pv{grid-column:1;position:sticky;top:0}
 }
